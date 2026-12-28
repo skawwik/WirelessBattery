@@ -11,11 +11,52 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  drivers:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            engine/target
+          key: drivers-${{ hashFiles('engine/batteryhub-src.tar.gz') }}
+      - name: Tests of device drivers
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          mkdir engine/build | Out-Null
+          tar -xzf engine/batteryhub-src.tar.gz -C engine/build
+          $env:CARGO_TARGET_DIR = "$PWD\engine\target"
+          cd engine/build/batteryhub
+          cargo test --release --locked --lib -- drivers:: device::
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            engine/target
+          key: engine-${{ hashFiles('engine/batteryhub-src.tar.gz', 'engine/stream.rs') }}
+          restore-keys: engine-
+
+      - name: Build engine
+        shell: cmd
+        run: rustup toolchain install stable --profile minimal && rustup default stable && engine\build.cmd
+
+      - name: Test engine entry
+        shell: pwsh
+        run: |
+          $env:CARGO_TARGET_DIR = "$PWD\engine\target"
+          cd engine/build/batteryhub
+          cargo test --release --locked --bin batteryhub-engine
 
       - name: Build
         shell: cmd
@@ -30,10 +71,11 @@ jobs:
         run: |
           New-Item -ItemType Directory check | Out-Null
           $p = Start-Process .\WirelessBattery.exe -ArgumentList '--report','check\report.txt' -PassThru
-          if (-not $p.WaitForExit(60000)) { throw 'report timed out' }
+          if (-not $p.WaitForExit(120000)) { throw 'report timed out' }
           if ($p.ExitCode -ne 0) { throw "report failed: $($p.ExitCode)" }
           Get-Content check\report.txt -Encoding utf8
           if (Select-String -Path check\report.txt -Pattern 'Ошибка' -Encoding utf8) { throw 'source error' }
+          if (Get-Process batteryhub-engine -ErrorAction SilentlyContinue) { throw 'engine left running' }
           $p = Start-Process .\WirelessBattery.exe -ArgumentList '--demo' -PassThru
           Start-Sleep 8
           if ($p.HasExited) { throw "window closed: $($p.ExitCode)" }
@@ -47,7 +89,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: WirelessBattery
-          path: WirelessBattery.exe
+          path: |
+            WirelessBattery.exe
+            engine/batteryhub-engine.exe
+            engine/batteryhub-src.tar.gz
+            engine/stream.rs
+            engine/build.cmd
+            engine/README.md
+            engine/DEVICES.md
+            engine/LICENSE
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace WirelessBattery
@@ -44,10 +45,10 @@ namespace WirelessBattery
 
         public void Status(string s) { status.Text = s; }
         public void Reveal() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); }
-        public void ShowDevices(List<Reading> l)
+        public void ShowDevices(List<Reading> l, string problem)
         {
             items = l; list.AutoScrollMinSize = new Size(0, S(12) + l.Count * S(72)); list.Invalidate();
-            Status("Обновлено в " + DateTime.Now.ToString("HH:mm"));
+            Status(problem ?? "Обновлено в " + DateTime.Now.ToString("HH:mm"));
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -74,11 +75,13 @@ namespace WirelessBattery
                 foreach (var r in items)
                 {
                     int x = S(12);
-                    var level = r.Percent ?? (r.Level == "Полный" ? 100 : r.Level == "Средний" ? 60 : r.Level == "Низкий" ? 20 : r.Level == null ? 0 : 5);
-                    var tone = r.Online && !r.NoData ? Tone(level) : Color.Gray;
-                    var sub = !r.Online ? "не в сети, данные на " + r.At.ToString("HH:mm") : r.NoData ? "спит или не поддерживается" : r.Charging ? r.Source + ", заряжается" : r.Source;
+                    var level = r.Percent ?? (r.Level == "Полный" ? 100 : r.Level == "Хороший" || r.Level == "Высокий" ? 75 : r.Level == "Средний" ? 50 : r.Level == "Низкий" ? 20 : r.Level == null ? 0 : 5);
+                    var live = r.Online && !r.NoData && r.State == null;
+                    var tone = live ? Tone(level) : Color.Gray;
+                    var sub = !r.Online ? "не в сети, данные на " + r.At.ToString("HH:mm") : (r.State ?? (r.NoData ? "спит или не отдаёт заряд" : r.Charging ? "заряжается" : null));
+                    if (r.Online) sub = string.Join(", ", new[] { r.Source, sub, r.Detail }.Where(t => !string.IsNullOrEmpty(t)));
                     var one = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-                    TextRenderer.DrawText(g, r.Name, Font, new Rectangle(x, y, w - S(110), S(24)), r.Online && !r.NoData ? Color.White : muted, one);
+                    TextRenderer.DrawText(g, r.Name, Font, new Rectangle(x, y, w - S(110), S(24)), live ? Color.White : muted, one);
                     TextRenderer.DrawText(g, sub, small, new Rectangle(x, y + S(24), w - S(110), S(20)), muted, one);
                     TextRenderer.DrawText(g, r.ValueText, r.NoData ? small : big, new Rectangle(x + w - S(110), y + S(4), S(110), S(34)), tone, TextFormatFlags.Right);
                     g.FillRectangle(back, x + S(3), y + S(50), w - S(6), S(6));

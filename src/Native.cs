@@ -16,7 +16,6 @@ namespace WirelessBattery
             public ushort Usage, UsagePage, InLen, OutLen, FeatureLen;
             [MarshalAs(UnmanagedType.ByValArray, SizeConst = 27)] public ushort[] Rest;
         }
-        [StructLayout(LayoutKind.Sequential)] public struct XBattery { public byte Type, Level; }
 
         const string S = "setupapi.dll", H = "hid.dll";
         [DllImport(S, CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "SetupDiGetClassDevsW")] public static extern IntPtr GetClassDevs(IntPtr cls, string enumerator, IntPtr hwnd, int flags);
@@ -32,14 +31,8 @@ namespace WirelessBattery
         [DllImport(H)] public static extern bool HidD_GetPreparsedData(SafeFileHandle h, out IntPtr p);
         [DllImport(H)] public static extern bool HidD_FreePreparsedData(IntPtr p);
         [DllImport(H)] public static extern bool HidD_GetProductString(SafeFileHandle h, byte[] buf, int size);
-        [DllImport(H)] public static extern bool HidD_SetFeature(SafeFileHandle h, byte[] buf, int size);
-        [DllImport(H)] public static extern bool HidD_GetFeature(SafeFileHandle h, byte[] buf, int size);
-        [DllImport(H)] public static extern bool HidD_GetInputReport(SafeFileHandle h, byte[] buf, int size);
-        [DllImport(H)] public static extern int HidP_GetSpecificValueCaps(int type, ushort page, ushort link, ushort usage, byte[] caps, ref ushort count, IntPtr p);
-        [DllImport(H)] public static extern int HidP_GetUsageValue(int type, ushort page, ushort link, ushort usage, out uint value, IntPtr p, byte[] report, int size);
         [DllImport(H)] public static extern int HidP_GetCaps(IntPtr p, out HidCaps c);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateFileW")] public static extern SafeFileHandle CreateFile(string path, uint access, int share, IntPtr sec, int mode, int flags, IntPtr t);
-        [DllImport("xinput1_4.dll")] public static extern int XInputGetBatteryInformation(int user, byte devType, out XBattery b);
         [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
     }
 }

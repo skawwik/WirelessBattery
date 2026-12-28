@@ -17,7 +17,7 @@ namespace WirelessBattery
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length == 2 && args[0] == "--report") { File.WriteAllText(args[1], Scanner.Report(), Encoding.UTF8); return; }
+            if (args.Length == 2 && args[0] == "--report") { File.WriteAllText(args[1], Scanner.Report(), Encoding.UTF8); Scanner.Stop(); return; }
             bool mine;
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\WirelessBatteryShow", out mine))
             {
@@ -75,8 +75,8 @@ namespace WirelessBattery
             {
                 List<Reading> fresh = demo ? Demo() : await Task.Run(() => Scanner.Scan());
                 var list = tracker.Update(fresh, DateTime.Now);
-                win.ShowDevices(list);
-                var low = list.Where(r => r.Online && r.Percent.HasValue).OrderBy(r => r.Percent).FirstOrDefault();
+                win.ShowDevices(list, demo ? null : Scanner.Problem);
+                var low = list.Where(r => r.Online && r.State != "выключено" && r.Percent.HasValue).OrderBy(r => r.Percent).FirstOrDefault();
                 SetIcon(low == null ? null : low.Percent);
                 var text = low == null ? "Заряд" : low.Name + ": " + low.ValueText;
                 tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;
@@ -89,10 +89,10 @@ namespace WirelessBattery
         static List<Reading> Demo()
         {
             return new List<Reading> {
-                new Reading { Key = "1", Name = "Мышь Logitech G Pro", Source = "Logitech", Percent = 84 },
-                new Reading { Key = "2", Name = "Наушники Sony WH-1000XM4", Source = "Bluetooth", Percent = 40 },
-                new Reading { Key = "3", Name = "Клавиатура", Source = "Bluetooth", Percent = 15 },
-                new Reading { Key = "4", Name = "Геймпад Xbox 1", Source = "Xbox", Level = "Средний" },
+                new Reading { Key = "1", Name = "Мышь Logitech G Pro", Source = "Приёмник 2,4 ГГц", Percent = 84 },
+                new Reading { Key = "2", Name = "AirPods Pro", Source = "Bluetooth", Percent = 40, Detail = "Л 40%, П 55%, кейс 80%" },
+                new Reading { Key = "3", Name = "Клавиатура", Source = "Приёмник 2,4 ГГц", Percent = 15, State = "спит" },
+                new Reading { Key = "4", Name = "Геймпад Xbox", Source = "Xbox Wireless", Percent = 50, Level = "Средний" },
                 new Reading { Key = "5", Name = "2.4G Receiver", Source = "USB", NoData = true } };
         }
 
@@ -130,6 +130,6 @@ namespace WirelessBattery
         }
         static void ToggleAuto(ToolStripMenuItem m) { SetAuto(!m.Checked); m.Checked = !m.Checked; }
 
-        void Quit() { timer.Stop(); wait.Unregister(null); tray.Visible = false; tray.Dispose(); win.Quitting = true; win.Close(); ExitThread(); }
+        void Quit() { timer.Stop(); wait.Unregister(null); tray.Visible = false; tray.Dispose(); win.Quitting = true; win.Close(); Scanner.Stop(); ExitThread(); }
     }
 }

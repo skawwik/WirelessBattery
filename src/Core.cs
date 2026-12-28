@@ -7,14 +7,16 @@ namespace WirelessBattery
 {
     public sealed class Reading
     {
-        public string Key, Name, Source, Hw, Level; // Level: словесный уровень, когда процентов нет
+        public string Key, Name, Source, Hw, Detail;
+        public string Level; // слово вместо точных процентов: устройство сообщает только ступени
         public int? Percent;
         public bool Charging, Online = true;
         public bool NoData; // устройство видно, но заряд прочитать не удалось
+        public string State; // «спит», «выключено», «ждёт первых данных»; null = на связи
         public DateTime At;
 
-        public bool IsLow { get { return !Charging && (Percent.HasValue ? Percent <= 20 : Level == "Низкий" || Level == "Разряжен"); } }
-        public string ValueText { get { return Percent.HasValue ? Percent + "%" : Level ?? (Charging ? "Зарядка" : "нет данных"); } }
+        public bool IsLow { get { return !Charging && (Percent.HasValue ? Percent <= 20 : Level == "Низкий" || Level == "Почти пустой"); } }
+        public string ValueText { get { return Level ?? (Percent.HasValue ? Percent + "%" : Charging ? "Зарядка" : "нет данных"); } }
     }
 
     /// <summary>Помнит последние показания: уснувшая мышь не пропадает из списка.</summary>
@@ -42,7 +44,7 @@ namespace WirelessBattery
         public List<Reading> TakeWarnings()
         {
             var res = new List<Reading>();
-            foreach (var r in last.Values.Where(r => r.Online))
+            foreach (var r in last.Values.Where(r => r.Online && r.State == null))
             {
                 if (r.IsLow) { if (warned.Add(r.Name)) res.Add(r); }
                 else if (r.Charging || !(r.Percent <= 25)) warned.Remove(r.Name);
