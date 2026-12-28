@@ -76,7 +76,7 @@ namespace WirelessBattery
                     int x = S(12);
                     var level = r.Percent ?? (r.Level == "Полный" ? 100 : r.Level == "Средний" ? 60 : r.Level == "Низкий" ? 20 : r.Level == null ? 0 : 5);
                     var tone = r.Online && !r.NoData ? Tone(level) : Color.Gray;
-                    var sub = !r.Online ? "не в сети, данные на " + r.At.ToString("HH:mm") : r.NoData ? "спит, выключено или пока не поддерживается" : r.Charging ? r.Source + ", заряжается" : r.Source;
+                    var sub = !r.Online ? "не в сети, данные на " + r.At.ToString("HH:mm") : r.NoData ? "спит или не поддерживается" : r.Charging ? r.Source + ", заряжается" : r.Source;
                     var one = TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
                     TextRenderer.DrawText(g, r.Name, Font, new Rectangle(x, y, w - S(110), S(24)), r.Online && !r.NoData ? Color.White : muted, one);
                     TextRenderer.DrawText(g, sub, small, new Rectangle(x, y + S(24), w - S(110), S(20)), muted, one);
