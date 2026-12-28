@@ -6,7 +6,7 @@
 
 ## Что читается
 
-Около 1500 кодов мышек, клавиатур, геймпадов, наушников и приёмников: Logitech, Razer, SteelSeries, HyperX, Corsair, ASUS ROG, Pulsar, LAMZU, ATK/VXE/VGN, Attack Shark, AJAZZ, AULA, MCHOSE, Rapoo, Keychron, Glorious, Redragon, JBL, Sony, 8BitDo, GameSir, Flydigi, Xbox, PlayStation, AirPods и другие. По Bluetooth подходит любое устройство, заряд которого знает Windows.
+Около 1400 кодов мышек, клавиатур, геймпадов, наушников и приёмников: Logitech, Razer, SteelSeries, HyperX, Corsair, ASUS ROG, Pulsar, LAMZU, ATK/VXE/VGN, Attack Shark, AJAZZ, AULA, MCHOSE, Rapoo, Keychron, Glorious, Redragon, JBL, Sony, 8BitDo, GameSir, Flydigi, Xbox, PlayStation, AirPods и другие. По Bluetooth подходит любое устройство, заряд которого знает Windows.
 
 Полный список: [engine/DEVICES.md](engine/DEVICES.md), поиск по названию или коду: https://batteryhub.dev/devices-list. Там же раздел «Unsupported devices»: устройства, которые заряд не отдают или протокол которых никому не известен.
 
