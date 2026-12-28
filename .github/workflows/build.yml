@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: cmd
+        run: build.cmd
+
+      - name: Tests
+        shell: cmd
+        run: test.cmd
+
+      - name: Start on real Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory check | Out-Null
+          $p = Start-Process .\WirelessBattery.exe -ArgumentList '--report','check\report.txt' -PassThru
+          if (-not $p.WaitForExit(60000)) { throw 'report timed out' }
+          if ($p.ExitCode -ne 0) { throw "report failed: $($p.ExitCode)" }
+          Get-Content check\report.txt -Encoding utf8
+          if (Select-String -Path check\report.txt -Pattern 'Ошибка' -Encoding utf8) { throw 'source error' }
+          $p = Start-Process .\WirelessBattery.exe -ArgumentList '--demo' -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { throw "window closed: $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$PWD\check\window.png")
+          Stop-Process $p
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WirelessBattery
+          path: WirelessBattery.exe
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: check
